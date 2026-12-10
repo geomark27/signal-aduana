@@ -72,13 +72,14 @@ Las de `CLAUDE.md`, que mandan sobre este documento. En esta fase pesan en espec
 | 6.14 | Versión 0.3.0, la primera con actualizador (`make updater-key` y `make bump bump=minor`) | Autor y orquestador | `tarea/6.14-version-0-3-0` | E |
 | 6.15 | Llave del actualizador: la 6.14 se fusionó sin ella; luego `promote` y release v0.3.0 | Autor y orquestador | `tarea/6.15-llave-actualizador` | E |
 | 6.16 | Documentos de la fase al día: este mapa, la fila 027 del índice y el siguiente paso | Orquestador | `tarea/6.16-docs-fase-6` | E |
+| 6.17 | Flujo sin worktree para tareas de un solo agente (`make tarea`, `make finish`, `CLAUDE.md`) | Orquestador | `tarea/6.17-flujo-sin-worktree` | E |
 | 6.6 y libres | Una corrección por hallazgo, con su prueba | Según el caso | por hallazgo | C |
 | (libre) | Cierre de la fase | Orquestador | `tarea/N.M-cierre-fase-6` | D |
 
 Los números siguen al roadmap (6.1 a 6.6). Las correcciones toman el 6.6 y después el primer
-número libre. Del 6.8 al 6.16 se usaron para el flujo de release, las versiones, el rediseño, el
-actualizador y estos documentos, pedidos por el autor entre el 2026-11-18 y el 2026-12-10: la
-siguiente corrección después de la 6.6 es la **6.17**. El cierre también toma el primer número libre.
+número libre. Del 6.8 al 6.17 se usaron para el flujo de release, las versiones, el rediseño, el
+actualizador, estos documentos y el flujo de ramas, pedidos por el autor entre el 2026-11-18 y el 2026-12-10: la
+siguiente corrección después de la 6.6 es la **6.18**. El cierre también toma el primer número libre.
 
 ## Orden
 
@@ -223,7 +224,9 @@ arriba, y un único componente de lista para todas las secciones.
   actualizan solas.
 - **6.15 Llave del actualizador.** La 6.14 se fusionó sin la llave, así que se creó en su propia
   tarea; con ella se publicó la v0.3.0 (2026-11-18).
-- **6.16 Documentos al día** (2026-12-10). Con ella termina la ola E.
+- **6.16 Documentos al día** (2026-12-10).
+- **6.17 Flujo sin worktree** (2026-12-10): el autor decidió que los worktrees son solo para olas
+  con varios agentes en paralelo. Con ella termina la ola E.
 
 Van en serie porque las dos tocan `ui/app.js`, `ui/index.html` y `ui/styles.css`. El autor las
 revisa en la app (`make run` en modo simulado) antes de fusionar, y salen en la versión 0.2.0. Las
@@ -239,7 +242,7 @@ Las olas 0, B y E están hechas, y v0.3.0 está publicada. Lo que falta depende 
    Preferencias → «Diagnóstico» → «Copiar» (6.7) y se revisa antes de pegarla: no debe tener URLs,
    correos, nombres, claves ni títulos reales.
 4. **Ola C.** Cada hallazgo, con el formato de arriba, se vuelve una corrección: la 6.6 y luego la
-   6.17 en adelante. La primera que salga como versión (**0.3.1**, con `make bump bump=patch`) sirve
+   6.18 en adelante. La primera que salga como versión (**0.3.1**, con `make bump bump=patch`) sirve
    además para probar la actualización automática de extremo a extremo (pendiente de la entrada 034):
    barra y aviso, «Actualizar ahora», firma, reinicio y que se conservan configuración, preferencias,
    caché y token.

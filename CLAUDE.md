@@ -73,35 +73,41 @@ No se compila ni se prueba el instalador desde WSL ni sobre `\\wsl$`: eso se hac
 ## Flujo de ramas
 
 ```
-main ── develop ── tarea/N.M-tema   (cada tarea en .worktrees/N.M)
+main ── develop ── tarea/N.M-tema   (en la carpeta principal; en .worktrees/N.M solo en olas en paralelo)
 ```
 
-- Cada **tarea** nace de `develop` al día, vive en su propio worktree `.worktrees/N.M` y vuelve a
-  `develop` por PR con **merge commit** (nunca *squash* ni *rebase and merge*: los hashes cambian y
-  la historia deja de compartirse).
+- Cada **tarea** nace de `develop` al día y vuelve a `develop` por PR con **merge commit** (nunca
+  *squash* ni *rebase and merge*: los hashes cambian y la historia deja de compartirse).
+- **Worktrees solo cuando hay varios agentes a la vez** (decisión del autor, 2026-12-10). Una tarea
+  de un solo agente se hace en la carpeta principal, en su rama; una ola con tareas en paralelo
+  usa un worktree `.worktrees/N.M` por tarea (`make tarea … wt=1`).
+- El `develop` local debe ser igual a `origin/develop` antes de crear una tarea: si arrastra fusiones
+  traídas de `main`, la rama nace con commits de más y `make commit` se niega (entrada 037).
 - Las **fases no son ramas**: solo agrupan tareas en `docs/PLAN-FASE-N.md` y en
   `docs/bitacora/fase-N/`. El `N` de `N.M` es la fase.
 - Una tarea termina en **un solo commit** (`Tarea: N.M <tema>`) que lleva su entrada de bitácora.
 - Una tarea sin terminar se mantiene al día con `develop` (rebase o merge, con el «sí» del autor).
 - `develop` → `main` por PR con merge commit, al publicar una versión.
-- Tras fusionar una tarea se retiran su worktree y su rama local
-  (`git worktree remove .worktrees/N.M` y `git branch -d tarea/N.M-tema`); la remota la borra el autor.
+- Tras fusionar una tarea, `make finish` vuelve a `develop` al día y borra la rama local (y retira su
+  worktree, si tiene); la remota la borra el autor.
 - **Claude no hace commit, push, PR, merge ni crea ramas sin el «sí» explícito del autor** para esa
   operación. Los agentes ejecutores tienen git bloqueado.
 
 ## Atajos de make (los corre el autor)
 
-`make` sin argumentos lista todo. Los atajos del flujo de arriba, pensados para worktrees:
+`make` sin argumentos lista todo. Los atajos del flujo de arriba, para una tarea de un solo agente:
 
 ```bash
-make tarea n=4.10 tema=algo   # crea .worktrees/4.10 y la rama tarea/4.10-algo desde develop al día
-cd .worktrees/4.10            # se trabaja allí
+make tarea n=4.10 tema=algo   # rama tarea/4.10-algo desde develop al día, en la carpeta principal
 make check                    # ui-check + ui-format + bitácora + clippy + pruebas
 make commit                   # un solo commit «Tarea: 4.10 algo» (enmienda si aún no se subió)
-make ship                     # push + PR + fusión con merge commit (pregunta antes)
-cd ../..                      # carpeta principal
-make finish n=4.10            # develop al día; retira el worktree y la rama local ya fusionados
+make ship                     # push + PR + fusión con merge commit (pregunta antes; yes=1 no pregunta)
+make finish n=4.10            # vuelve a develop al día y borra la rama local ya fusionada
 ```
+
+En una ola con varios agentes en paralelo, cada tarea va en su worktree:
+`make tarea n=4.10 tema=algo wt=1` crea `.worktrees/4.10`, se trabaja con `cd .worktrees/4.10` y
+`make finish n=4.10` se corre desde la carpeta principal y retira también el worktree.
 
 Además: `make update` (rebase sobre `origin/develop` y verificación de la bitácora), `make prune`
 (retira todo lo ya fusionado), `make status`, `make sync` y `make promote` (PR `develop → main`; nunca
