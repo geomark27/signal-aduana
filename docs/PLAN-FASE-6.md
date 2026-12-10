@@ -1,6 +1,6 @@
 # Signal Aduana de escritorio — Plan de la fase 6
 
-**Estado:** aprobado por el autor el 2026-11-18, con las decisiones 1 a 4 de la tabla «Decisiones del
+**Estado:** cerrada el 2026-12-10 (ver «Estado al cierre»). Aprobado por el autor el 2026-11-18, con las decisiones 1 a 4 de la tabla «Decisiones del
 autor».
 
 **Requisito previo (roadmap):** que Tecnología confirme que se permiten los API tokens personales de
@@ -74,7 +74,7 @@ Las de `CLAUDE.md`, que mandan sobre este documento. En esta fase pesan en espec
 | 6.16 | Documentos de la fase al día: este mapa, la fila 027 del índice y el siguiente paso | Orquestador | `tarea/6.16-docs-fase-6` | E |
 | 6.17 | Flujo sin worktree para tareas de un solo agente (`make tarea`, `make finish`, `CLAUDE.md`) | Orquestador | `tarea/6.17-flujo-sin-worktree` | E |
 | 6.6 y libres | Una corrección por hallazgo, con su prueba | Según el caso | por hallazgo | C |
-| (libre) | Cierre de la fase | Orquestador | `tarea/N.M-cierre-fase-6` | D |
+| 6.18 | Cierre de la fase y versión 0.3.1 (`make bump bump=patch`), la que prueba la actualización automática | Orquestador y autor | `tarea/6.18-cierre-fase-6` | D |
 
 Los números siguen al roadmap (6.1 a 6.6). Las correcciones toman el 6.6 y después el primer
 número libre. Del 6.8 al 6.17 se usaron para el flujo de release, las versiones, el rediseño, el
@@ -284,4 +284,54 @@ publica igual una 0.3.1 de mantenimiento para hacer esa prueba.
 
 ## Estado al cierre
 
-(Se completa en la tarea de cierre.)
+**Cerrada el 2026-12-10** en la tarea 6.18, con `develop` en `74eb585` antes de la tarea. Las pruebas
+de Rust no se corrieron en esta tarea, porque no cambia código.
+
+### Tareas
+
+| Tarea | Qué | Ejecutor | PR | Entrada |
+|---|---|---|---|---|
+| 6.0 | Plan de la fase | Orquestador | #28 | 026 |
+| 6.7 | Diagnóstico anónimo | 2 × Sonnet 5.5 | #29 | 027 |
+| 6.8 | Flujo de release | Sonnet 5.5 y orquestador | #30 | 028 |
+| 6.9 | Versión 0.1.0 | Autor y orquestador | #31 | 029 |
+| 6.10 | Componente Lista | Sonnet 5.5 | #33 | 030 |
+| 6.11 | Pestañas (propuesta A) | Sonnet 5.5 | #34 | 031 |
+| 6.12 | Versión 0.2.0 | Autor | #37 | 032 |
+| 6.13 | Actualizador automático | 3 × Sonnet 5.5 | #39 | 033 |
+| 6.14 | Versión 0.3.0 | Autor y orquestador | #40 | 034 |
+| 6.15 | Llave del actualizador | Autor y orquestador | #41 | 035 |
+| 6.16 | Documentos de la fase al día | Orquestador | #43 | 036 |
+| 6.17 | Flujo sin worktree | Orquestador | #44 | 037 |
+| 6.18 | Cierre y versión 0.3.1 | Orquestador y autor | — | 038 |
+
+### Pruebas con el Jira real (6.H y 6.1 a 6.5)
+
+El autor probó la app con su cuenta y su Jira real y reportó el 2026-12-10 que **todo funciona bien
+y coincide**. No hubo hallazgos, así que la ola C (6.6 y siguientes) no tuvo tareas. Por decisión
+suya, la fase se cierra con ese reporte general, sin el registro punto por punto (tabla de horas
+`día | app | Jira`, ids de los campos, modo de PR, tiempos de carga).
+
+### Criterios de «hecha la fase cuando»
+
+| # | Criterio | Estado |
+|---|---|---|
+| 1 | Login, campos, tableros, horas, PR y documentos coinciden con Jira | **Sí**, según el reporte del autor; sin hallazgos |
+| 2 | Las horas de las tres semanas de la 6.3 coinciden día por día | **Sí**, según el reporte del autor; sin la tabla |
+| 3 | Lo heredado de la fase 5 está registrado | **Parcial**: el autor reporta que funciona; sin el registro punto por punto |
+| 4 | Cada tarea con su entrada y `verificar-bitacora.sh` en 0 | **Sí** |
+
+### Decisiones que quedan sin uso
+
+- **Decisión 1** (respaldo por palabras para PR) y **decisión 3** (ids de campos fijos): no hizo falta
+  aplicarlas, porque no hubo diferencias. No se registró qué modo de PR (`pr` o `keywords`) usa la app
+  con el token real.
+
+### Pendientes que pasan a la fase 7
+
+- **Probar la actualización automática de extremo a extremo**, de la 0.3.0 a la 0.3.1. Hay que ver:
+  - que aparece la barra y llega el aviso;
+  - que «Actualizar ahora» instala y reinicia;
+  - que se conservan la configuración, las preferencias, la caché y el token.
+- Respaldar la llave del actualizador, si aún no se hizo.
+- Firma de código (7.1), canal de distribución (7.2) y lo demás de la fase 7.

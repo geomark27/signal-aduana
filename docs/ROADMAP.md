@@ -1,8 +1,8 @@
 # Roadmap — Signal Aduana de escritorio
 
 **Estado:** aprobado por el autor el 2026-11-17. La fase 5 se cerró ese mismo día (ver «Estado al
-cierre» en `docs/PLAN-FASE-5.md`). La fase 6 tiene su plan en `docs/PLAN-FASE-6.md` (2026-11-18),
-aprobado por el autor; Tecnología ya autorizó los API tokens personales. Cada
+cierre» en `docs/PLAN-FASE-5.md`). La fase 6 se cerró el 2026-12-10 (ver «Estado al cierre» en
+`docs/PLAN-FASE-6.md`); Tecnología ya autorizó los API tokens personales. Cada
 plan se escribe al empezar su fase y el autor lo aprueba antes de lanzar la primera ola.
 
 ## Dónde estamos
@@ -14,12 +14,12 @@ plan se escribe al empezar su fase y el autor lo aprueba antes de lanzar la prim
 | 3 | Cálculos en Rust (hoy `src/domain/`) con paridad contra el JS (31 casos) | Hecha |
 | 4 | Bandeja, avisos, una instancia, preferencias, guía de Windows (tareas 4.1 a 4.10) | Hecha en `develop` |
 | 5 | Validar en Windows, cerrar deuda técnica, código en inglés e instalador NSIS (`docs/PLAN-FASE-5.md`) | Hecha el 2026-11-17, con pendientes de Windows que pasan a la fase 6 |
-| 6 | Validar con el Jira real (`docs/PLAN-FASE-6.md`) | En curso desde el 2026-11-18 |
+| 6 | Validar con el Jira real, más el flujo de release, el rediseño y el actualizador (`docs/PLAN-FASE-6.md`) | Hecha el 2026-12-10: el autor reporta que todo coincide con Jira; sin hallazgos |
 
-La app compila, se instala y funciona en Windows en modo simulado, según el autor; falta el registro
-punto por punto y confirmar el instalador nuevo. **Nada se ha probado contra el Jira real.** De ahí
-sale el orden de las fases que siguen: primero lo que falta comprobar, después lo que hace falta
-para entregarlo.
+La app se instala y funciona en Windows con el Jira real del autor, que reporta que todo coincide
+(2026-12-10). Las versiones salen por GitHub (0.1.0 a 0.3.x) y desde la 0.3.0 se actualizan solas; la
+primera actualización real (0.3.0 → 0.3.1) queda por comprobar. Lo que sigue es la fase 7: lo que
+hace falta para entregarla.
 
 ## Resumen
 
