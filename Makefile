@@ -1,4 +1,5 @@
-# Atajos de Signal Aduana para el flujo de git (con worktrees) y la calidad del código.
+# Atajos de Signal Aduana para el flujo de git y la calidad del código. Una tarea de un solo agente
+# se hace en la carpeta principal; los worktrees (wt=1) son para olas de varios agentes en paralelo.
 # `make` (o `make help`) lista todo; las opciones van como variables:
 #   make tarea n=4.10 tema=aviso-inicio, make commit title="aviso de inicio", make test run=semana.
 
@@ -26,6 +27,8 @@ export n tema title
 GUARD_TAREA = case "$(BRANCH)" in tarea/*) ;; *) echo "✗ '$(BRANCH)' no es una rama de tarea (tarea/N.M-tema)" >&2; exit 1;; esac
 GUARD_RAMA = case "$(BRANCH)" in main|$(BASE)|"") echo "✗ no se sube ni se abre PR desde '$(BRANCH)': trabaja en una rama tarea/N.M-tema" >&2; exit 1;; esac
 GH_OK = command -v gh >/dev/null && gh auth status >/dev/null 2>&1
+GUARD_PRINCIPAL = [ "$$(git rev-parse --absolute-git-dir)" = "$$(git rev-parse --path-format=absolute --git-common-dir)" ] || { echo "✗ esto se corre desde la carpeta principal: cd $(MAIN_DIR)" >&2; exit 1; }
+GUARD_BASE_IGUAL = [ "$$(git rev-parse $(BASE))" = "$$(git rev-parse $(REMOTE)/$(BASE))" ] || { echo "✗ $(BASE) local no coincide con $(REMOTE)/$(BASE) (tiene commits que el remoto no tiene, por ejemplo fusiones traídas de $(MAIN)): revísalo y, si no hay nada propio, déjalo igual con git reset --hard $(REMOTE)/$(BASE) estando en $(BASE)" >&2; exit 1; }
 
 .PHONY: help sync tarea status worktrees update commit push pr merge ship finish prune promote \
         version notes bump release updater-key \
@@ -46,19 +49,28 @@ sync: ## Trae origin y deja develop al día solo con fast-forward, desde la carp
 	fi; \
 	echo "✓ $(BASE) al día$(if $(filter-out $(BASE),$(BRANCH)), (sigues en $(BRANCH)),)"
 
-tarea: ## Crea la tarea N.M en su worktree desde develop al día: make tarea n=4.10 tema=aviso-inicio
+tarea: ## Crea la rama de la tarea N.M desde develop al día, en la carpeta principal (wt=1: en su worktree, para olas en paralelo): make tarea n=4.10 tema=aviso-inicio
 	@[[ "$${n:-}" =~ ^[0-9]+\.[0-9]+$$ ]] || { echo "✗ n=<fase.tarea> con el formato N.M (ej: n=4.10)" >&2; exit 1; }
 	@[[ "$${tema:-}" =~ ^[a-z0-9]+(-[a-z0-9]+)*$$ ]] || { echo "✗ tema=<tema> en minúsculas y con guiones (ej: tema=aviso-inicio)" >&2; exit 1; }
 	@[ ! -e "$(MAIN_DIR)/.worktrees/$$n" ] || { echo "✗ la tarea $$n ya existe: $(MAIN_DIR)/.worktrees/$$n" >&2; exit 1; }
-	@! git show-ref --verify --quiet "refs/heads/tarea/$$n-$$tema" || { echo "✗ la rama tarea/$$n-$$tema ya existe" >&2; exit 1; }
+	@[ -z "$$(git for-each-ref --format='%(refname)' "refs/heads/tarea/$$n-*")" ] || { echo "✗ ya hay una rama de la tarea $$n: $$(git for-each-ref --format='%(refname:short)' "refs/heads/tarea/$$n-*")" >&2; exit 1; }
+	@$(if $(filter 1,$(wt)),,$(GUARD_PRINCIPAL))
+	@$(if $(filter 1,$(wt)),,[ -z "$$(git status --porcelain)" ] || { echo "✗ hay cambios sin commitear en la carpeta principal: guárdalos antes de crear la tarea" >&2; exit 1; })
 	@$(MAKE) --no-print-directory sync
+	@$(GUARD_BASE_IGUAL)
+ifeq ($(wt),1)
 	@excl="$$(git rev-parse --path-format=absolute --git-common-dir)/info/exclude"; \
 	mkdir -p "$$(dirname "$$excl")"; touch "$$excl"; \
 	grep -qxF '/.worktrees/' "$$excl" || echo '/.worktrees/' >> "$$excl"; \
-	wt="$(MAIN_DIR)/.worktrees/$$n"; \
-	git worktree add --no-track -b "tarea/$$n-$$tema" "$$wt" $(BASE); \
-	echo "✓ tarea $$n creada: rama tarea/$$n-$$tema en $$wt"; \
-	echo; echo "Siguientes pasos:"; echo "  cd $$wt"; echo "  make commit   (cuando haya algo que guardar)"; echo "  make ship     (sube, abre el PR y lo fusiona)"
+	dir="$(MAIN_DIR)/.worktrees/$$n"; \
+	git worktree add --no-track -b "tarea/$$n-$$tema" "$$dir" $(BASE); \
+	echo "✓ tarea $$n creada: rama tarea/$$n-$$tema en $$dir"; \
+	echo; echo "Siguientes pasos:"; echo "  cd $$dir"; echo "  make commit   (cuando haya algo que guardar)"; echo "  make ship     (sube, abre el PR y lo fusiona)"
+else
+	@git switch --no-track -c "tarea/$$n-$$tema" $(BASE); \
+	echo "✓ tarea $$n creada: rama tarea/$$n-$$tema en la carpeta principal"; \
+	echo; echo "Siguientes pasos:"; echo "  make commit   (cuando haya algo que guardar)"; echo "  make ship     (sube, abre el PR y lo fusiona)"; echo "  make finish n=$$n   (tras fusionar: vuelve a $(BASE) y borra la rama local)"
+endif
 
 status: ## Estado de la tarea actual: rama, commits, subida, cambios y PR
 	@br="$(BRANCH)"; \
@@ -78,7 +90,7 @@ status: ## Estado de la tarea actual: rama, commits, subida, cambios y PR
 		else echo "PR abierto:    ninguno"; fi; \
 	else echo "PR abierto:    (gh no está autenticado)"; fi
 
-worktrees: ## Lista los worktrees (una carpeta por tarea)
+worktrees: ## Lista los worktrees (una carpeta por tarea de una ola en paralelo)
 	@git worktree list
 
 update: ## Rebase de la tarea sobre origin/develop (con el árbol limpio) y revisa la bitácora
@@ -142,19 +154,29 @@ ship: ## push + pr + merge, deteniéndose en el primer fallo; el cierre (finish)
 	@FUSIONAR_AVISO=0 $(MAKE) --no-print-directory merge
 	@echo "ahora, desde la carpeta principal: make finish n=$(TAREA)"
 
-finish: ## Desde la carpeta principal, tras fusionar el PR: retira el worktree y la rama local: make finish n=4.10
+finish: ## Desde la carpeta principal, tras fusionar el PR: vuelve a develop al día y borra la rama local (y su worktree, si tiene): make finish n=4.10
 	@[[ "$${n:-}" =~ ^[0-9]+\.[0-9]+$$ ]] || { echo "✗ n=<fase.tarea> con el formato N.M (ej: make finish n=4.10)" >&2; exit 1; }
-	@[ "$$(git rev-parse --absolute-git-dir)" = "$$(git rev-parse --path-format=absolute --git-common-dir)" ] || { echo "✗ make finish se corre desde la carpeta principal: cd $(MAIN_DIR)" >&2; exit 1; }
-	@[ -d "$(MAIN_DIR)/.worktrees/$$n" ] || { echo "✗ no existe el worktree $(MAIN_DIR)/.worktrees/$$n" >&2; exit 1; }
+	@$(GUARD_PRINCIPAL)
 	@git fetch --prune $(REMOTE)
-	@$(MAKE) --no-print-directory sync
-	@wt="$(MAIN_DIR)/.worktrees/$$n"; \
-	br=$$(git -C "$$wt" branch --show-current); \
-	case "$$br" in tarea/*) ;; *) echo "✗ el worktree $$wt no está en una rama tarea/*" >&2; exit 1;; esac; \
+	@dir="$(MAIN_DIR)/.worktrees/$$n"; \
+	con_wt=; if [ -d "$$dir" ]; then con_wt=1; br=$$(git -C "$$dir" branch --show-current); \
+	else \
+		ramas=$$(git for-each-ref --format='%(refname:short)' "refs/heads/tarea/$$n-*"); \
+		[ -n "$$ramas" ] || { echo "✗ no hay worktree $$dir ni rama local tarea/$$n-*" >&2; exit 1; }; \
+		[ "$$(echo "$$ramas" | wc -l)" -eq 1 ] || { echo "✗ hay más de una rama de la tarea $$n: $$(echo $$ramas)" >&2; exit 1; }; \
+		br="$$ramas"; \
+	fi; \
+	case "$$br" in tarea/*) ;; *) echo "✗ el worktree $$dir no está en una rama tarea/*" >&2; exit 1;; esac; \
 	git merge-base --is-ancestor "$$br" $(REMOTE)/$(BASE) || { echo "✗ '$$br' no está fusionada en $(REMOTE)/$(BASE): fusiona su PR con merge commit (squash y rebase no sirven para este chequeo)" >&2; exit 1; }; \
-	git worktree remove "$$wt" || { echo "✗ no se retiró $$wt: tiene cambios sin commitear o archivos sin seguimiento; guárdalos o descártalos a mano" >&2; exit 1; }; \
-	git branch -d "$$br" || { echo "✗ el worktree se retiró pero git no borró la rama local '$$br'" >&2; exit 1; }; \
-	echo "✓ tarea $$n cerrada: worktree y rama local '$$br' retirados"; \
+	if [ -n "$$con_wt" ]; then \
+		git worktree remove "$$dir" || { echo "✗ no se retiró $$dir: tiene cambios sin commitear o archivos sin seguimiento; guárdalos o descártalos a mano" >&2; exit 1; }; \
+	elif [ "$$(git branch --show-current)" = "$$br" ]; then \
+		[ -z "$$(git status --porcelain)" ] || { echo "✗ hay cambios sin commitear en $$br: guárdalos o descártalos antes de cerrar la tarea" >&2; exit 1; }; \
+		git switch --quiet $(BASE); \
+	fi; \
+	$(MAKE) --no-print-directory sync; \
+	git branch -d "$$br" || { echo "✗ git no borró la rama local '$$br'" >&2; exit 1; }; \
+	if [ -n "$$con_wt" ]; then echo "✓ tarea $$n cerrada: worktree y rama local '$$br' retirados"; else echo "✓ tarea $$n cerrada: rama local '$$br' borrada; sigues en $(BASE) al día"; fi; \
 	echo "La rama remota la borra el autor (no se ejecuta aquí):"; \
 	echo "  git push $(REMOTE) --delete $$br"
 
