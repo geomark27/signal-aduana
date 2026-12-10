@@ -11,6 +11,19 @@ usa esa sección como notas del release en GitHub (ver «Publicar una versión»
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
+### Añadido
+
+- Tamaño de la interfaz: en Preferencias → Pantalla se puede agrandar o achicar toda la app (de 80 % a 150 %), también con Ctrl y +, − o 0, o con Ctrl y la rueda del ratón. Se recuerda al volver a abrir la app.
+
+### Cambiado
+
+- Los tableros caben en una sola fila: se ven «Todos» y tres tableros, y los demás están en «+N más».
+- La cabecera con la semana, los tableros y las pestañas queda fija arriba; solo se desplaza el contenido.
+- El pie muestra una sola línea con el origen de los datos; la explicación completa está en «¿Cómo se calcula?».
+- Preferencias más compacto: dos columnas en pantallas anchas, con el título y los botones siempre visibles.
+
 ## [0.3.1] - 2026-12-10
 
 ### Cambiado
@@ -58,7 +71,8 @@ usa esa sección como notas del release en GitHub (ver «Publicar una versión»
 - La comparación con el Jira real (fase 6) sigue en curso.
 - El instalador no tiene firma de código: Windows SmartScreen muestra un aviso al abrirlo.
 
-[Unreleased]: https://github.com/geomark27/signal-aduana/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/geomark27/signal-aduana/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/geomark27/signal-aduana/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/geomark27/signal-aduana/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/geomark27/signal-aduana/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/geomark27/signal-aduana/compare/v0.1.0...v0.2.0

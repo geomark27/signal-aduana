@@ -31,7 +31,7 @@ GUARD_PRINCIPAL = [ "$$(git rev-parse --absolute-git-dir)" = "$$(git rev-parse -
 GUARD_BASE_IGUAL = [ "$$(git rev-parse $(BASE))" = "$$(git rev-parse $(REMOTE)/$(BASE))" ] || { echo "✗ $(BASE) local no coincide con $(REMOTE)/$(BASE) (tiene commits que el remoto no tiene, por ejemplo fusiones traídas de $(MAIN)): revísalo y, si no hay nada propio, déjalo igual con git reset --hard $(REMOTE)/$(BASE) estando en $(BASE)" >&2; exit 1; }
 
 .PHONY: help sync tarea status worktrees update commit push pr merge ship finish prune promote \
-        version notes bump release updater-key \
+        publicar version notes bump release updater-key \
         build test lint ui-check ui-format fmt-ui run bitacora check
 
 ##@ Git
@@ -239,6 +239,9 @@ promote: ## Revisa lo que falta llevar de develop a main y ofrece crear el PR (y
 	echo "Recuerda: este PR se fusiona con merge commit (nunca squash ni rebase and merge); make promote no fusiona."
 
 ##@ Versiones
+
+publicar: ## Guía para publicar una versión: muestra qué pasos ya están hechos y el siguiente comando (solo lee)
+	@bash scripts/publicar.sh
 
 version: ## Muestra la versión actual y el último tag
 	@echo "versión: $$(sed -n 's/^version = "\(.*\)"$$/\1/p' Cargo.toml | head -1)"
