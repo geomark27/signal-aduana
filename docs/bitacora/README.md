@@ -69,6 +69,13 @@ Sin entradas: se hicieron antes de que existiera la bitácora. Su historia está
 | [037](./fase-6/037-flujo-sin-worktree.md) | 6.17 Flujo sin worktree | `tarea/6.17-flujo-sin-worktree` | 2026-12-10 | Regla del autor: worktrees solo con varios agentes en paralelo. `make tarea` crea la rama en la carpeta principal (`wt=1`: worktree como antes); `make finish` cierra con o sin worktree y vuelve a `develop`; ambos exigen la carpeta principal y `develop` igual a `origin/develop` (el desvío de la 6.16); `CLAUDE.md` y plan al día, correcciones desde la 6.18. Probado en un clon desechable |
 | [038](./fase-6/038-cierre-fase-6.md) | 6.18 Cierre de la fase 6 y versión 0.3.1 | `tarea/6.18-cierre-fase-6` | 2026-12-10 | El autor reporta que todo coincide con su Jira real, sin hallazgos (sin registro punto por punto); «Estado al cierre» en el plan, fase 6 hecha en el roadmap; `make bump bump=patch` a 0.3.1, versión de mantenimiento para probar la actualización automática. Esa prueba queda pendiente en Windows |
 
+### Fase 7 — Distribución y mantenimiento
+
+| # | Tarea | Rama | Fecha | Resumen |
+|---|---|---|---|---|
+| [039](./fase-7/039-ajustes-visuales.md) | 7.8 Ajustes visuales | `tarea/7.8-ajustes-visuales` | 2026-12-10 | Entrada retroactiva (escrita en la 7.9). Tableros en una fila con «+N más»; pie de una línea con «¿Cómo se calcula?»; cabecera, semana, tableros y pestañas fijos (`.appbar`, `setMain`); Preferencias en dos columnas con zoom nativo de 80 a 150 % (`spe.zoom`, Ctrl +/−/0 y rueda). Sonnet 5.5, una vuelta |
+| [040](./fase-7/040-version-0-4-0.md) | 7.9 Versión 0.4.0 y guía para publicar | `tarea/7.9-version-0-4-0` | 2026-12-10 | `make publicar`: guía de solo lectura que marca los pasos hechos y el siguiente comando exacto; `make bump` ya no exige el árbol limpio; CHANGELOG de la 0.4.0 con los ajustes visuales |
+
 ## Formato de cada entrada
 
 Archivo `fase-N/NNN-<tema>.md`: `N` es la fase, `NNN` el número correlativo global de tres dígitos
