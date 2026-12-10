@@ -120,12 +120,15 @@ corre el autor.
 `main` solo recibe PR desde `develop`: nadie hace commit directo en `main` y el release solo pone el
 tag. Lo visible de cada tarea se anota en `[Unreleased]` de `CHANGELOG.md`.
 
+**`make publicar` es la guía**: solo lee, marca los pasos hechos (✓) y da el siguiente comando exacto
+(➜). Se corre en cualquier momento, desde cualquier rama.
+
 ```bash
-make tarea n=6.20 tema=version-0-3-1   # la versión se sube en una tarea (tema sin puntos)
-make bump bump=patch                   # o minor|major, o ver=X.Y.Z; DRY_RUN=1 simula
-make check · make commit · make ship   # a develop
-make promote                           # PR develop → main, con merge commit
-make release                           # tag vX.Y.Z en origin/main y release en borrador (DRY_RUN=1 simula)
+make tarea n=6.20 tema=version-0-3-1   # 1. la versión se sube en una tarea (tema sin puntos)
+make bump bump=patch                   #    o minor|major, o ver=X.Y.Z; DRY_RUN=1 simula; admite cambios sin commit
+make commit · make ship · make finish n=6.20   # un solo commit, a develop
+make promote                           # 2. PR develop → main; se fusiona con merge commit (gh pr merge N --merge)
+make release                           # 3. tag vX.Y.Z en origin/main; 4. Actions compila y publica
 ```
 
 - `make bump` cambia la versión en `Cargo.toml`, `Cargo.lock` y `tauri.conf.json`, y pasa la sección

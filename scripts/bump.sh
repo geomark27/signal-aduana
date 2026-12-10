@@ -2,7 +2,8 @@
 # Sube la versión de Signal Aduana dentro de una tarea (no hace commit):
 #   - fija la versión en Cargo.toml, tauri.conf.json y Cargo.lock;
 #   - pasa [Unreleased] de CHANGELOG.md a la nueva versión y actualiza los enlaces del final.
-# Después: make check · make commit · make ship (a develop), make promote y make release.
+# Puede correrse con otros cambios de la tarea sin commitear: todo va en el mismo make commit.
+# Después: make commit · make ship · make finish (a develop), make promote y make release; make publicar guía.
 #
 # Uso: scripts/bump.sh <patch|minor|major|""> [X.Y.Z] [--dry-run]
 #   make bump bump=patch|minor|major      sube esa parte de la versión actual (Cargo.toml)
@@ -23,7 +24,7 @@ dry_run=false
 branch=$(git branch --show-current)
 [[ $branch == tarea/* ]] \
   || die "la versión se sube en una tarea: make tarea n=N.M tema=version-X-Y-Z"
-[[ -z $(git status --porcelain) ]] || die "hay cambios sin commitear: haz make commit antes de subir la versión"
+[[ -z $(git diff --name-only --diff-filter=U) ]] || die "hay conflictos de git sin resolver"
 
 current=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
 [[ $current =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "no se pudo leer la versión actual de Cargo.toml"
