@@ -1,6 +1,6 @@
 # Signal Aduana de escritorio — Plan de la fase 6
 
-**Estado:** aprobado por el autor el 2026-11-18, con las decisiones 1 a 4 de la tabla «Decisiones del
+**Estado:** cerrada el 2026-12-10 (ver «Estado al cierre»). Aprobado por el autor el 2026-11-18, con las decisiones 1 a 4 de la tabla «Decisiones del
 autor».
 
 **Requisito previo (roadmap):** que Tecnología confirme que se permiten los API tokens personales de
@@ -29,7 +29,8 @@ pendiente en Windows.
 - una tarea de corrección por hallazgo.
 
 **No entra:**
-- firma, distribución, actualizador ni la versión 1.0.0 (fase 7);
+- firma de código ni la versión 1.0.0 (fase 7). El flujo de release y el actualizador se adelantaron
+  a pedido del autor (6.8 y 6.13);
 - token con alcances u OAuth (fase 8).
 
 ## Reglas
@@ -69,12 +70,16 @@ Las de `CLAUDE.md`, que mandan sobre este documento. En esta fase pesan en espec
 | 6.12 | Versión 0.2.0 con el rediseño (`make bump bump=minor`, `promote`, `release`) | Autor | `tarea/6.12-version-0-2-0` | E |
 | 6.13 | Actualizador automático (adelantado de la 7.3): plugin de Tauri, firma, `latest.json` y aviso en la app | 3 × Sonnet 5.5 medio | `tarea/6.13-actualizador` | E |
 | 6.14 | Versión 0.3.0, la primera con actualizador (`make updater-key` y `make bump bump=minor`) | Autor y orquestador | `tarea/6.14-version-0-3-0` | E |
+| 6.15 | Llave del actualizador: la 6.14 se fusionó sin ella; luego `promote` y release v0.3.0 | Autor y orquestador | `tarea/6.15-llave-actualizador` | E |
+| 6.16 | Documentos de la fase al día: este mapa, la fila 027 del índice y el siguiente paso | Orquestador | `tarea/6.16-docs-fase-6` | E |
+| 6.17 | Flujo sin worktree para tareas de un solo agente (`make tarea`, `make finish`, `CLAUDE.md`) | Orquestador | `tarea/6.17-flujo-sin-worktree` | E |
 | 6.6 y libres | Una corrección por hallazgo, con su prueba | Según el caso | por hallazgo | C |
-| (libre) | Cierre de la fase | Orquestador | `tarea/N.M-cierre-fase-6` | D |
+| 6.18 | Cierre de la fase y versión 0.3.1 (`make bump bump=patch`), la que prueba la actualización automática | Orquestador y autor | `tarea/6.18-cierre-fase-6` | D |
 
 Los números siguen al roadmap (6.1 a 6.6). Las correcciones toman el 6.6 y después el primer
-número libre (del 6.8 al 6.11 se usaron para el flujo de release, la versión 0.1.0 y el rediseño,
-pedidos por el autor el 2026-11-18); el cierre también toma el primer número libre.
+número libre. Del 6.8 al 6.17 se usaron para el flujo de release, las versiones, el rediseño, el
+actualizador, estos documentos y el flujo de ramas, pedidos por el autor entre el 2026-11-18 y el 2026-12-10: la
+siguiente corrección después de la 6.6 es la **6.18**. El cierre también toma el primer número libre.
 
 ## Orden
 
@@ -217,10 +222,33 @@ arriba, y un único componente de lista para todas las secciones.
 - **6.14 Versión 0.3.0.** El autor crea la llave con `make updater-key` dentro de la tarea. Las
   versiones 0.1.0 y 0.2.0 instaladas se actualizan a mano una última vez; desde la 0.3.0 se
   actualizan solas.
+- **6.15 Llave del actualizador.** La 6.14 se fusionó sin la llave, así que se creó en su propia
+  tarea; con ella se publicó la v0.3.0 (2026-11-18).
+- **6.16 Documentos al día** (2026-12-10).
+- **6.17 Flujo sin worktree** (2026-12-10): el autor decidió que los worktrees son solo para olas
+  con varios agentes en paralelo. Con ella termina la ola E.
 
 Van en serie porque las dos tocan `ui/app.js`, `ui/index.html` y `ui/styles.css`. El autor las
 revisa en la app (`make run` en modo simulado) antes de fusionar, y salen en la versión 0.2.0. Las
 pruebas con el Jira real siguen en paralelo con la v0.1.0.
+
+## Siguiente paso (al 2026-12-10)
+
+Las olas 0, B y E están hechas, y v0.3.0 está publicada. Lo que falta depende del autor en Windows:
+
+1. **Preparación.** Instalar la 0.3.0 a mano (la última vez) y respaldar `~/.tauri/signal-aduana.key`.
+2. **6.H** en modo simulado, si aún no se hizo.
+3. **Ola A** con el Jira real, empezando por la 6.1. Para cada prueba se adjunta la salida de
+   Preferencias → «Diagnóstico» → «Copiar» (6.7) y se revisa antes de pegarla: no debe tener URLs,
+   correos, nombres, claves ni títulos reales.
+4. **Ola C.** Cada hallazgo, con el formato de arriba, se vuelve una corrección: la 6.6 y luego la
+   6.18 en adelante. La primera que salga como versión (**0.3.1**, con `make bump bump=patch`) sirve
+   además para probar la actualización automática de extremo a extremo (pendiente de la entrada 034):
+   barra y aviso, «Actualizar ahora», firma, reinicio y que se conservan configuración, preferencias,
+   caché y token.
+
+Propuesta del orquestador, **pendiente de decisión del autor**: si la ola A no deja hallazgos, se
+publica igual una 0.3.1 de mantenimiento para hacer esa prueba.
 
 ## Ola D — Cierre
 
@@ -256,4 +284,54 @@ pruebas con el Jira real siguen en paralelo con la v0.1.0.
 
 ## Estado al cierre
 
-(Se completa en la tarea de cierre.)
+**Cerrada el 2026-12-10** en la tarea 6.18, con `develop` en `74eb585` antes de la tarea. Las pruebas
+de Rust no se corrieron en esta tarea, porque no cambia código.
+
+### Tareas
+
+| Tarea | Qué | Ejecutor | PR | Entrada |
+|---|---|---|---|---|
+| 6.0 | Plan de la fase | Orquestador | #28 | 026 |
+| 6.7 | Diagnóstico anónimo | 2 × Sonnet 5.5 | #29 | 027 |
+| 6.8 | Flujo de release | Sonnet 5.5 y orquestador | #30 | 028 |
+| 6.9 | Versión 0.1.0 | Autor y orquestador | #31 | 029 |
+| 6.10 | Componente Lista | Sonnet 5.5 | #33 | 030 |
+| 6.11 | Pestañas (propuesta A) | Sonnet 5.5 | #34 | 031 |
+| 6.12 | Versión 0.2.0 | Autor | #37 | 032 |
+| 6.13 | Actualizador automático | 3 × Sonnet 5.5 | #39 | 033 |
+| 6.14 | Versión 0.3.0 | Autor y orquestador | #40 | 034 |
+| 6.15 | Llave del actualizador | Autor y orquestador | #41 | 035 |
+| 6.16 | Documentos de la fase al día | Orquestador | #43 | 036 |
+| 6.17 | Flujo sin worktree | Orquestador | #44 | 037 |
+| 6.18 | Cierre y versión 0.3.1 | Orquestador y autor | — | 038 |
+
+### Pruebas con el Jira real (6.H y 6.1 a 6.5)
+
+El autor probó la app con su cuenta y su Jira real y reportó el 2026-12-10 que **todo funciona bien
+y coincide**. No hubo hallazgos, así que la ola C (6.6 y siguientes) no tuvo tareas. Por decisión
+suya, la fase se cierra con ese reporte general, sin el registro punto por punto (tabla de horas
+`día | app | Jira`, ids de los campos, modo de PR, tiempos de carga).
+
+### Criterios de «hecha la fase cuando»
+
+| # | Criterio | Estado |
+|---|---|---|
+| 1 | Login, campos, tableros, horas, PR y documentos coinciden con Jira | **Sí**, según el reporte del autor; sin hallazgos |
+| 2 | Las horas de las tres semanas de la 6.3 coinciden día por día | **Sí**, según el reporte del autor; sin la tabla |
+| 3 | Lo heredado de la fase 5 está registrado | **Parcial**: el autor reporta que funciona; sin el registro punto por punto |
+| 4 | Cada tarea con su entrada y `verificar-bitacora.sh` en 0 | **Sí** |
+
+### Decisiones que quedan sin uso
+
+- **Decisión 1** (respaldo por palabras para PR) y **decisión 3** (ids de campos fijos): no hizo falta
+  aplicarlas, porque no hubo diferencias. No se registró qué modo de PR (`pr` o `keywords`) usa la app
+  con el token real.
+
+### Pendientes que pasan a la fase 7
+
+- **Probar la actualización automática de extremo a extremo**, de la 0.3.0 a la 0.3.1. Hay que ver:
+  - que aparece la barra y llega el aviso;
+  - que «Actualizar ahora» instala y reinicia;
+  - que se conservan la configuración, las preferencias, la caché y el token.
+- Respaldar la llave del actualizador, si aún no se hizo.
+- Firma de código (7.1), canal de distribución (7.2) y lo demás de la fase 7.
