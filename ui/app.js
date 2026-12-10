@@ -232,6 +232,11 @@ const fh = (s) => {
 
 /* ---------- render ---------- */
 const $ = (id) => document.getElementById(id);
+/* The week/board/tabs bar lives in the fixed header, outside #main: both show and hide together. */
+function setMain(show) {
+    $("main").hidden = !show;
+    $("stickyBar").hidden = !show;
+}
 const esc = (s) =>
     String(s ?? "").replace(
         /[&<>"]/g,
@@ -405,15 +410,67 @@ const requestView = () =>
         },
     });
 
+const narrowScreen = window.matchMedia("(max-width: 759px)");
+const chipHtml = (b, selected) =>
+    `<button type="button" class="chip" aria-pressed="${b === selected}" data-b="${esc(b)}">${b === "Todos" ? "" : `<i style="background:${bColor(b)}"></i>`}${esc(b)}</button>`;
 function renderChips() {
-    const list = ["Todos", ...viewData.boards];
-    $("boardChips").innerHTML = list
-        .map(
-            (b) =>
-                `<button type="button" class="chip" aria-pressed="${b === viewData.board}" data-b="${esc(b)}">${b === "Todos" ? "" : `<i style="background:${bColor(b)}"></i>`}${esc(b)}</button>`,
-        )
-        .join("");
+    const max = narrowScreen.matches ? 2 : 3,
+        all = viewData.boards,
+        shown = all.slice(0, max);
+    if (all.includes(viewData.board) && !shown.includes(viewData.board))
+        shown[max - 1] = viewData.board;
+    const hidden = all.filter((b) => !shown.includes(b));
+    $("boardChips").innerHTML =
+        ["Todos", ...shown].map((b) => chipHtml(b, viewData.board)).join("") +
+        (hidden.length
+            ? `<span class="chipmore"><button type="button" class="chip" id="moreChip" aria-haspopup="menu" aria-expanded="false" aria-controls="moreList">+${hidden.length} más ▾</button><ul class="morelist" id="moreList" role="menu" aria-label="Más tableros" hidden>${hidden
+                  .map(
+                      (b) =>
+                          `<li role="none"><button type="button" role="menuitem" class="moreitem" data-b="${esc(b)}"><i style="background:${bColor(b)}"></i>${esc(b)}</button></li>`,
+                  )
+                  .join("")}</ul></span>`
+            : "");
 }
+function setMoreOpen(open, focusTarget) {
+    const chip = $("moreChip");
+    if (!chip) return;
+    $("moreList").hidden = !open;
+    chip.setAttribute("aria-expanded", String(open));
+    if (open && focusTarget === "first")
+        $("moreList").querySelector(".moreitem")?.focus();
+    if (!open && focusTarget === "chip") chip.focus();
+}
+const moreIsOpen = () => !!$("moreChip") && !$("moreList").hidden;
+narrowScreen.addEventListener("change", () => {
+    if (viewData && !$("main").hidden) renderChips();
+});
+document.addEventListener("click", (e) => {
+    if (moreIsOpen() && !e.target.closest(".chipmore")) setMoreOpen(false);
+});
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && moreIsOpen()) {
+        e.preventDefault();
+        setMoreOpen(false, "chip");
+    }
+});
+$("boardChips").addEventListener("keydown", (e) => {
+    if (e.target.id === "moreChip" && e.key === "ArrowDown") {
+        e.preventDefault();
+        setMoreOpen(true, "first");
+    } else if (
+        e.target.classList.contains("moreitem") &&
+        (e.key === "ArrowDown" || e.key === "ArrowUp")
+    ) {
+        e.preventDefault();
+        const items = [...$("moreList").querySelectorAll(".moreitem")],
+            i = items.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1);
+        items[(i + items.length) % items.length].focus();
+    }
+});
+$("boardChips").addEventListener("focusout", (e) => {
+    if (moreIsOpen() && !e.relatedTarget?.closest?.(".chipmore"))
+        setMoreOpen(false);
+});
 
 function docCandidates(v) {
     const from = addDays(v.today, -DOC_WINDOW_DAYS);
@@ -1151,10 +1208,14 @@ function renderTrace() {
     const issues = VC.issues,
         wl = issues.reduce((a, i) => a + i.worklogs.length, 0);
     const when = new Date(syncedAt);
+    const wasOpen = $("trace").querySelector("details")?.open;
     $("trace").innerHTML =
-        `<div><b>Fuente:</b> ${issues.length} tareas y ${wl} registros de horas de Jira (proyectos ${[...new Set(issues.map((i) => i.projectName))].map(esc).join(", ")}). Tablero = tablero de Jira de donde viene la tarea: el del sprint si tiene sprint; Tablero ADN para el proyecto ADN; Tablero Kanban si cumple su filtro (proyectos GPS, APP, TLP, CTT, RPA y tipo Tarea o Levantamiento); si no, el backlog del tablero de su componente. El componente se muestra aparte. Semana laboral = lunes a viernes, hora de Ecuador; la meta es ${WEEK_TARGET} h menos ${DAY_TARGET} h por cada feriado nacional (puedes marcar o quitar feriados en la franja de días del resumen; se guarda en este equipo). Solo se cuentan tus propios registros de horas. Las horas y cierres de sábado o domingo no suman a la semana y se avisan aparte. Horas = tus propios registros de las últimas 14 semanas, leídos tarea por tarea desde Jira y asignados al día en que se inició el registro. Fechas: Inicio = cuándo debe iniciar, Vence = fecha de entrega, Fin desarrollo = cuándo se concluyó (si falta en una tarea finalizada, se usa su último cambio de estado). Documento de despliegue = página de Confluence titulada «Documento de Despliegue - CLAVE - …», buscada en Confluence y, si aún no aparece en el buscador, en los enlaces de la tarea en Jira; se revisan las tareas concluidas en las últimas 12 semanas y las que están en pruebas. Solo se exige a tareas con pull requests vinculados en Jira (panel de desarrollo); las tareas sin PR, como soporte o reuniones, no aplican. Si no se puede leer el panel de desarrollo, se excluyen por palabra: reuniones, capacitaciones, soporte, análisis y revisiones de tarea.</div>
+        `<div class="traceline">${source === "cache" ? "Datos guardados en este equipo, pendientes de actualizar" : simulated ? "Datos ficticios del modo simulado" : "Datos en vivo de Jira"} · ${when.toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })} · ${issues.length} tareas · ${wl} registros</div>
+  <details class="tracemore"><summary>¿Cómo se calcula?</summary>
+  <div><b>Fuente:</b> ${issues.length} tareas y ${wl} registros de horas de Jira (proyectos ${[...new Set(issues.map((i) => i.projectName))].map(esc).join(", ")}). Tablero = tablero de Jira de donde viene la tarea: el del sprint si tiene sprint; Tablero ADN para el proyecto ADN; Tablero Kanban si cumple su filtro (proyectos GPS, APP, TLP, CTT, RPA y tipo Tarea o Levantamiento); si no, el backlog del tablero de su componente. El componente se muestra aparte. Semana laboral = lunes a viernes, hora de Ecuador; la meta es ${WEEK_TARGET} h menos ${DAY_TARGET} h por cada feriado nacional (puedes marcar o quitar feriados en la franja de días del resumen; se guarda en este equipo). Solo se cuentan tus propios registros de horas. Las horas y cierres de sábado o domingo no suman a la semana y se avisan aparte. Horas = tus propios registros de las últimas 14 semanas, leídos tarea por tarea desde Jira y asignados al día en que se inició el registro. Fechas: Inicio = cuándo debe iniciar, Vence = fecha de entrega, Fin desarrollo = cuándo se concluyó (si falta en una tarea finalizada, se usa su último cambio de estado). Documento de despliegue = página de Confluence titulada «Documento de Despliegue - CLAVE - …», buscada en Confluence y, si aún no aparece en el buscador, en los enlaces de la tarea en Jira; se revisan las tareas concluidas en las últimas 12 semanas y las que están en pruebas. Solo se exige a tareas con pull requests vinculados en Jira (panel de desarrollo); las tareas sin PR, como soporte o reuniones, no aplican. Si no se puede leer el panel de desarrollo, se excluyen por palabra: reuniones, capacitaciones, soporte, análisis y revisiones de tarea.</div>
   <div><b>Consulta:</b> <code>${esc(JQL)}</code></div>
-  <div>${source === "cache" ? "Datos guardados en este equipo, pendientes de actualizar" : simulated ? "Datos ficticios del modo simulado" : "Datos en vivo de Jira"} del ${when.toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })}. Los últimos datos cargados se guardan en este equipo para abrir más rápido y se borran al cerrar sesión; la app los actualiza sola cada 15 minutos mientras está abierta. Si la dejas en la bandeja de Windows, te avisa al cierre de la jornada si faltan horas y los lunes si la semana pasada quedó incompleta; puedes ajustarlo en «Preferencias».</div>`;
+  <div>Los últimos datos cargados se guardan en este equipo para abrir más rápido y se borran al cerrar sesión; la app los actualiza sola cada 15 minutos mientras está abierta. Si la dejas en la bandeja de Windows, te avisa al cierre de la jornada si faltan horas y los lunes si la semana pasada quedó incompleta; puedes ajustarlo en «Preferencias».</div></details>`;
+    $("trace").querySelector("details").open = !!wasOpen;
 }
 
 function setTcount(id, n, cls, title) {
@@ -1197,7 +1258,7 @@ function paint() {
         `${fmtD(viewData.week)} – ${fmtD(addDays(viewData.week, 4))}`;
     $("nextW").disabled = viewData.week >= mondayOf(viewData.today);
     $("gate").hidden = true;
-    $("main").hidden = false;
+    setMain(true);
     renderChips();
     renderHoursAlert();
     renderKpis();
@@ -1256,6 +1317,10 @@ $("todayW").onclick = () => {
     render();
 };
 $("boardChips").onclick = (e) => {
+    if (e.target.closest("#moreChip")) {
+        setMoreOpen(!moreIsOpen(), "first");
+        return;
+    }
     const b = e.target.closest("[data-b]");
     if (!b) return;
     board = b.dataset.b;
@@ -1387,7 +1452,7 @@ function showConnect(info, err) {
         lastInfo = info;
         simulated = !!info.simulated;
     }
-    $("main").hidden = true;
+    setMain(false);
     $("gate").hidden = true;
     $("connect").hidden = false;
     $("refreshBtn").hidden = true;
@@ -1457,7 +1522,7 @@ async function restoreCache(snap) {
         wlState = "idle";
         docState = "idle";
         syncedAt = null;
-        $("main").hidden = true;
+        setMain(false);
         setGate("Cargando tus tareas…", "Leyendo tus tareas de Jira.");
         return false;
     }
@@ -1703,7 +1768,7 @@ async function refresh(force) {
             docs = {};
             docState = "idle";
             wlState = "idle";
-            $("main").hidden = true;
+            setMain(false);
             setGate(
                 "No encontramos tareas tuyas",
                 "Jira no devolvió tareas asignadas a ti ni con horas registradas por ti. Si esperabas verlas, revisa que el usuario conectado sea el correcto.",
@@ -1735,7 +1800,7 @@ async function refresh(force) {
                 (viewError || "Error al calcular la vista") +
                     ". Pulsa Actualizar para reintentar.",
             );
-            $("main").hidden = true;
+            setMain(false);
             return;
         }
         await loadDetails(g, quiet);
@@ -1744,7 +1809,7 @@ async function refresh(force) {
         if (issues.length > 0 && source !== "none") {
             /* there is data on screen: it is kept */
             $("gate").hidden = true;
-            $("main").hidden = false;
+            setMain(true);
             if (e?.code === "network" || e?.code === "rate_limit") {
                 showNotice(
                     `Sin conexión con Jira. Mostrando los datos guardados del ${fmtWhen(syncedAt)}.`,
@@ -1757,7 +1822,7 @@ async function refresh(force) {
                 setSync("err", "Última sincronización con error");
             }
         } else {
-            $("main").hidden = true;
+            setMain(false);
             setGate(
                 "No pudimos leer tu Jira",
                 errText(e) + ". Pulsa Actualizar para reintentar.",
@@ -1795,9 +1860,9 @@ function selectTab(name, { focus = false } = {}) {
         localStorage.setItem("spe.tab", name);
     } catch (e) {}
     if (focus) $("tab-" + name).focus();
-    /* The new pane starts right below the sticky bar, not halfway down where the previous one was scrolled. */
+    /* The new pane starts right below the fixed header, not halfway down where the previous one was scrolled. */
     const barBottom = document
-            .querySelector(".stickybar")
+            .querySelector(".appbar")
             .getBoundingClientRect().bottom,
         paneTop = $("pane-" + name).getBoundingClientRect().top;
     if (paneTop < barBottom)
@@ -2110,6 +2175,67 @@ function listenEvents() {
         render(); /* holidays may have changed; with no issues loaded it does nothing */
     });
 }
+
+/* ---------- zoom ---------- */
+const ZOOM_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5];
+let zoom = 1,
+    wheelAt = 0;
+function loadZoom() {
+    try {
+        const v = Number(localStorage.getItem("spe.zoom"));
+        return ZOOM_STEPS.includes(v) ? v : 1;
+    } catch (e) {
+        return 1;
+    }
+}
+function paintZoom() {
+    $("zoomValue").textContent = `${Math.round(zoom * 100)} %`;
+    $("zoomOut").disabled = zoom <= ZOOM_STEPS[0];
+    $("zoomIn").disabled = zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1];
+}
+async function applyZoom(factor) {
+    zoom = factor;
+    paintZoom();
+    try {
+        localStorage.setItem("spe.zoom", String(factor));
+    } catch (e) {}
+    try {
+        await window.__TAURI__.webview.getCurrentWebview().setZoom(factor);
+    } catch (e) {
+        console.warn("Could not set zoom:", errText(e));
+    }
+}
+function stepZoom(dir) {
+    const i = ZOOM_STEPS.indexOf(zoom),
+        next =
+            ZOOM_STEPS[Math.min(Math.max(i + dir, 0), ZOOM_STEPS.length - 1)];
+    if (next !== zoom) applyZoom(next);
+}
+$("zoomOut").onclick = () => stepZoom(-1);
+$("zoomIn").onclick = () => stepZoom(1);
+$("zoomReset").onclick = () => applyZoom(1);
+document.addEventListener("keydown", (e) => {
+    if (!e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === "+" || e.key === "=") stepZoom(1);
+    else if (e.key === "-" || e.key === "_") stepZoom(-1);
+    else if (e.key === "0") applyZoom(1);
+    else return;
+    e.preventDefault();
+});
+document.addEventListener(
+    "wheel",
+    (e) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        if (e.timeStamp - wheelAt < 120) return;
+        wheelAt = e.timeStamp;
+        stepZoom(e.deltaY < 0 ? 1 : -1);
+    },
+    { passive: false },
+);
+zoom = loadZoom();
+paintZoom();
+applyZoom(zoom);
 
 /* ---------- startup ---------- */
 weekKey = mondayOf(todayLocal());

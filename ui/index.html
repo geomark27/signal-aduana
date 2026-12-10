@@ -8,6 +8,7 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="appbar">
   <header class="top">
     <div class="brand">
       <h1>Signal <span>Aduana</span></h1>
@@ -20,6 +21,24 @@
       <button class="btn" id="logoutBtn" type="button" hidden>Cerrar sesión</button>
     </div>
   </header>
+  <div class="stickybar" id="stickyBar" hidden>
+  <section class="controls" aria-label="Filtros">
+    <div class="weeknav">
+      <button class="btn arrow" id="prevW" type="button" aria-label="Semana anterior">&#8249;</button>
+      <div class="weekname"><b id="wTitle">Semana</b><small id="wRange"></small></div>
+      <button class="btn arrow" id="nextW" type="button" aria-label="Semana siguiente">&#8250;</button>
+      <button class="btn" id="todayW" type="button">Esta semana</button>
+    </div>
+    <div class="chips" id="boardChips" role="group" aria-label="Tablero"></div>
+  </section>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones">
+    <button type="button" role="tab" id="tab-resumen" data-tab="resumen" aria-controls="pane-resumen" aria-selected="true" tabindex="0">Resumen</button>
+    <button type="button" role="tab" id="tab-tareas" data-tab="tareas" aria-controls="pane-tareas" aria-selected="false" tabindex="-1">Tareas <span class="tcount" id="tcTareas" hidden></span></button>
+    <button type="button" role="tab" id="tab-senales" data-tab="senales" aria-controls="pane-senales" aria-selected="false" tabindex="-1">Señales <span class="tcount" id="tcSenales" hidden></span></button>
+    <button type="button" role="tab" id="tab-despliegues" data-tab="despliegues" aria-controls="pane-despliegues" aria-selected="false" tabindex="-1">Despliegues <span class="tcount" id="tcDocs" hidden></span></button>
+  </nav>
+  </div>
+  </div>
   <div class="notice" id="notice" hidden></div>
   <section class="updbar" id="updBar" role="status" aria-live="polite" hidden>
     <div class="updtext"><b id="updTitle"></b><details id="updNotesBox" hidden><summary>Qué trae</summary><pre id="updNotes"></pre></details></div>
@@ -53,23 +72,6 @@
 
   <div class="inner" id="main" hidden>
 
-  <div class="stickybar">
-  <section class="controls" aria-label="Filtros">
-    <div class="weeknav">
-      <button class="btn arrow" id="prevW" type="button" aria-label="Semana anterior">&#8249;</button>
-      <div class="weekname"><b id="wTitle">Semana</b><small id="wRange"></small></div>
-      <button class="btn arrow" id="nextW" type="button" aria-label="Semana siguiente">&#8250;</button>
-      <button class="btn" id="todayW" type="button">Esta semana</button>
-    </div>
-    <div class="chips" id="boardChips" role="group" aria-label="Tablero"></div>
-  </section>
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones">
-    <button type="button" role="tab" id="tab-resumen" data-tab="resumen" aria-controls="pane-resumen" aria-selected="true" tabindex="0">Resumen</button>
-    <button type="button" role="tab" id="tab-tareas" data-tab="tareas" aria-controls="pane-tareas" aria-selected="false" tabindex="-1">Tareas <span class="tcount" id="tcTareas" hidden></span></button>
-    <button type="button" role="tab" id="tab-senales" data-tab="senales" aria-controls="pane-senales" aria-selected="false" tabindex="-1">Señales <span class="tcount" id="tcSenales" hidden></span></button>
-    <button type="button" role="tab" id="tab-despliegues" data-tab="despliegues" aria-controls="pane-despliegues" aria-selected="false" tabindex="-1">Despliegues <span class="tcount" id="tcDocs" hidden></span></button>
-  </nav>
-  </div>
 
   <section class="pane" role="tabpanel" id="pane-resumen" aria-labelledby="tab-resumen" tabindex="0">
     <section class="halert" id="hoursAlert" aria-live="polite"></section>
@@ -133,9 +135,25 @@
 
 <dialog id="prefsDlg" aria-labelledby="prefsTitle">
   <form class="prefs" id="prefsForm" novalidate>
+    <div class="prefshead">
     <h2 id="prefsTitle">Preferencias</h2>
     <p class="mini">Se guardan en este equipo; no dependen de tu cuenta de Jira y no se borran al cerrar sesión.</p>
     <div class="notice" id="prefsSimNote" hidden>En modo simulado no se registra el inicio con Windows y los avisos salen marcados como [Simulado].</div>
+    </div>
+    <div class="prefsbody">
+    <fieldset>
+      <legend class="label">Pantalla</legend>
+      <div class="zoomrow">
+        <span class="label" id="zoomLabel">Tamaño de la interfaz</span>
+        <div class="zoomctl" role="group" aria-labelledby="zoomLabel">
+          <button class="btn" id="zoomOut" type="button" aria-label="Reducir tamaño">&minus;</button>
+          <output class="num" id="zoomValue" aria-live="polite">100 %</output>
+          <button class="btn" id="zoomIn" type="button" aria-label="Aumentar tamaño">+</button>
+          <button class="btn" id="zoomReset" type="button">Restablecer</button>
+        </div>
+      </div>
+      <p class="mini">También con Ctrl y +, − o 0, o con Ctrl y la rueda del ratón. Se aplica al instante.</p>
+    </fieldset>
     <fieldset>
       <legend class="label">Avisos de Windows</legend>
       <label class="check"><input type="checkbox" id="prefNotifications"><span>Avisos activos<small>Te avisa si faltan horas al cierre de la jornada y si no hay conexión con Jira.</small></span></label>
@@ -154,18 +172,21 @@
       <button type="button" class="btn" id="updCheck">Buscar actualizaciones</button>
       <span class="mini" id="updStatus" aria-live="polite"></span>
     </fieldset>
-    <fieldset>
+    <fieldset class="wide">
       <legend class="label">Diagnóstico</legend>
       <p class="mini">Arma un resumen sin datos reales (sin claves, títulos, nombres, correos ni URLs) para reportar un problema. Revísalo antes de compartirlo.</p>
       <button class="btn" id="diagBtn" type="button">Generar diagnóstico</button>
-      <textarea id="diagText" readonly rows="10" spellcheck="false" aria-label="Diagnóstico anónimo" hidden></textarea>
+      <textarea id="diagText" readonly rows="6" spellcheck="false" aria-label="Diagnóstico anónimo" hidden></textarea>
       <button class="btn" id="diagCopy" type="button" hidden>Copiar</button>
       <span id="diagStatus" class="mini" aria-live="polite"></span>
     </fieldset>
-    <div class="formerr" id="prefsError" role="alert" hidden></div>
-    <div class="pactions">
-      <button class="btn" id="prefsCancel" type="button">Cancelar</button>
-      <button class="btn primary" id="prefsSave" type="submit">Guardar</button>
+    </div>
+    <div class="prefsfoot">
+      <div class="formerr" id="prefsError" role="alert" hidden></div>
+      <div class="pactions">
+        <button class="btn" id="prefsCancel" type="button">Cancelar</button>
+        <button class="btn primary" id="prefsSave" type="submit">Guardar</button>
+      </div>
     </div>
   </form>
 </dialog>
